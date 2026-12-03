@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="fil">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#00ffc8">
+<title>LODI VR — AI ACCESS TERMINAL</title>
+<style>
+/* ================= BASE ================= */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#010a10;color:#e9fff9;min-height:100vh;overflow-x:hidden}
+:root{--neon:#00ffc8;--card:rgba(3,25,33,.82);--line:rgba(0,255,200,.4)}
+#ocean,#fx{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ocean{z-index:0}
+#fx{z-index:70;pointer-events:none}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:65;transition:opacity .45s}
+#sceneWrap{position:relative;z-index:1;transform-style:preserve-3d;will-change:transform}
+#scene{max-width:1120px;margin:0 auto;padding:18px 14px 40px}
+/* ================= HEADER ================= */
+header{text-align:center;padding:10px 0 6px}
+.vrtag{display:inline-block;border:1px solid var(--neon);color:var(--neon);border-radius:999px;padding:3px 14px;font-size:.72rem;letter-spacing:.25em;animation:pulse 2s infinite}
+h1{font-size:clamp(2rem,8vw,3.1rem);letter-spacing:.06em;margin:.25em 0 .1em;color:var(--neon);text-shadow:0 0 8px currentColor,0 0 34px currentColor;animation:hueSpin 14s linear infinite}
+@keyframes hueSpin{to{filter:hue-rotate(360deg)}}
+@keyframes pulse{50%{opacity:.5}}
+.sub{font-size:.82rem;opacity:.85;letter-spacing:.08em}
+#clock{display:inline-block;margin-top:6px;font-weight:700;color:var(--neon);font-variant-numeric:tabular-nums}
+.stats{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0}
+.chip{border:1px solid var(--line);border-radius:999px;padding:5px 12px;font-size:.75rem;background:rgba(0,30,38,.6)}
+.chip b{color:var(--neon)}
+#search{width:100%;max-width:520px;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(2,22,30,.85);color:#fff;font-size:1rem;outline:none;margin:6px auto 4px;display:block}
+#search:focus{box-shadow:0 0 14px rgba(0,255,200,.35)}
+#cats{display:flex;flex-wrap:wrap;gap:7px;justify-content:center;margin:10px 0 4px}
+.cat{border:1px solid var(--line);background:rgba(0,26,34,.7);color:#cfeee6;border-radius:999px;padding:6px 11px;font-size:.72rem;cursor:pointer}
+.cat.on{background:var(--neon);color:#021014;font-weight:800;box-shadow:0 0 12px rgba(0,255,200,.6)}
+.ctrls{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:12px 0 2px}
+.btn{border:1px solid var(--line);background:rgba(0,30,38,.75);color:#e9fff9;border-radius:12px;padding:9px 13px;font-size:.8rem;cursor:pointer;font-weight:700}
+.btn:active{transform:scale(.95)}
+.btn.danger{border-color:#ff5577;color:#ffb3c2;box-shadow:0 0 10px rgba(255,60,100,.25)}
+.btn.warn{border-color:#ffd166;color:#ffe9b0}
+/* ================= GRID + CARDS (rainbow neon cycle) ================= */
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:14px;padding:16px 0 10px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;overflow:hidden;backdrop-filter:blur(5px);animation:glowCycle 9s linear infinite}
+@keyframes glowCycle{0%,100%{box-shadow:0 0 16px rgba(0,255,200,.22)}20%{box-shadow:0 0 16px rgba(0,170,255,.22)}40%{box-shadow:0 0 16px rgba(190,0,255,.22)}60%{box-shadow:0 0 16px rgba(255,90,190,.22)}80%{box-shadow:0 0 16px rgba(255,190,0,.22)}}
+.card:active{transform:scale(.97)}
+.card.v{border-color:rgba(0,255,170,.75)}
+.chead{display:flex;gap:10px;align-items:center;margin-bottom:8px}
+.ico{font-size:1.7rem;filter:drop-shadow(0 0 6px rgba(0,255,200,.5))}
+.cname{font-weight:800;font-size:1.02rem;letter-spacing:.02em}
+.ccat{font-size:.63rem;opacity:.7;letter-spacing:.12em;margin-top:2px}
+.cskills,.cprice{font-size:.78rem;line-height:1.45;margin:5px 0}
+.cskills b,.cprice b{color:var(--neon)}
+.cprice{opacity:.85}
+.badge{margin:8px 0 10px;border-radius:10px;padding:7px 9px;font-size:.72rem;font-weight:800;letter-spacing:.03em}
+.b-n{border:1px dashed rgba(255,90,120,.6);color:#ffb3c2;background:rgba(60,8,20,.4)}
+.b-v{border:1px solid rgba(0,255,170,.7);color:#052018;background:linear-gradient(90deg,#00ffc8,#00e0ff);box-shadow:0 0 12px rgba(0,255,200,.5);text-transform:uppercase}
+.badge time{display:block;font-weight:600;font-size:.68rem;opacity:.85;margin-top:2px;text-transform:none}
+.open{width:100%;border:1px solid var(--neon);background:linear-gradient(90deg,rgba(0,255,200,.16),rgba(0,200,255,.16));color:var(--neon);border-radius:12px;padding:10px;font-weight:800;font-size:.85rem;cursor:pointer;letter-spacing:.04em}
+.open:active{transform:scale(.96)}
+.curl{margin-top:7px;font-size:.62rem;opacity:.5;word-break:break-all;font-family:monospace}
+/* ================= HISTORY ================= */
+#histPanel{margin:18px 0 0;border:1px solid var(--line);border-radius:16px;background:rgba(2,24,32,.8);padding:14px}
+#histPanel h2{font-size:1rem;color:var(--neon);letter-spacing:.06em;margin-bottom:10px}
+.hitem{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;border-bottom:1px dashed rgba(0,255,200,.15);font-size:.76rem;flex-wrap:wrap}
+.hitem time{color:var(--neon);font-variant-numeric:tabular-nums}
+.empty{opacity:.7;font-size:.8rem;padding:6px}
+.note{font-size:.7rem;opacity:.6;margin-top:8px}
+footer{margin-top:22px;text-align:center;font-size:.72rem;opacity:.85}
+details{margin:14px auto 0;max-width:640px;text-align:left;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:rgba(2,24,32,.8)}
+summary{cursor:pointer;font-weight:800;color:var(--neon)}
+details li{margin:7px 0 7px 18px;font-size:.82rem;line-height:1.5}
+/* ================= PASSWORD MODAL ================= */
+#modal{position:fixed;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(1,8,12,.75);backdrop-filter:blur(7px);padding:16px}
+#modal[hidden]{display:none}
+.mbox{position:relative;width:min(94vw,400px);background:#031318;border:2px solid var(--neon);border-radius:20px;padding:24px 20px;text-align:center;box-shadow:0 0 50px rgba(0,255,200,.35);animation:popIn .22s}
+@keyframes popIn{from{transform:scale(.85);opacity:0}}
+.mbox.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.mx{position:absolute;top:8px;right:10px;background:none;border:none;color:#9fd9cd;font-size:1.2rem;cursor:pointer}
+.mico{font-size:2.2rem;animation:pulse 1.6s infinite}
+.mbox h2{font-size:1.05rem;margin:8px 0 6px;color:var(--neon);letter-spacing:.03em}
+#mTarget{font-size:.85rem;margin-bottom:12px;word-break:break-word}
+.murl{color:#8fd8ff;font-family:monospace;font-size:.72rem}
+.pwrap{display:flex;gap:8px;margin-bottom:10px}
+#pw{flex:1;padding:13px 14px;border-radius:12px;border:1px solid var(--line);background:#02161e;color:#fff;font-size:1.05rem;letter-spacing:.25em;text-align:center;outline:none}
+#pw:focus{border-color:var(--neon);box-shadow:0 0 14px rgba(0,255,200,.4)}
+#eye{border:1px solid var(--line);background:rgba(0,30,38,.7);border-radius:12px;padding:0 13px;font-size:1.1rem;cursor:pointer}
+#mMsg{font-size:.75rem;margin:2px 0 12px;min-height:1.1em}
+#mMsg.ok{color:#9fe8d8}
+#mMsg.bad{color:#ff8ba3;font-weight:700}
+#mGo{width:100%;border:none;border-radius:14px;padding:14px;font-size:.95rem;font-weight:900;letter-spacing:.05em;cursor:pointer;background:linear-gradient(90deg,#00ffc8,#00c8ff);color:#03141a;box-shadow:0 0 22px rgba(0,255,200,.55)}
+#mGo:active{transform:scale(.96)}
+.mtap{font-size:.65rem;opacity:.55;margin-top:10px}
+/* ================= VR MODE ================= */
+body.vr::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:60;background:radial-gradient(circle at 50% 50%,transparent 52%,rgba(0,0,0,.6) 100%)}
+@media(max-width:640px){#scene{padding:12px 10px 30px}#grid{grid-template-columns:1fr;gap:11px}}
+</style>
+</head>
+<body>
+<canvas id="ocean"></canvas>
+<canvas id="fx"></canvas>
+<div id="flash"></div>
+<div id="sceneWrap"><div id="scene">
+<header>
+  <div class="vrtag">VR • AI ACCESS TERMINAL</div>
+  <h1>✦ LODI VR ✦</h1>
+  <p class="sub">PASSWORD-GATED AI TOOLS • NEON OCEAN ⇄ RAINBOW • 100% OFFLINE • WALANG BAYAD</p>
+  <div id="clock">--</div>
+  <div class="stats">
+    <span class="chip">🤖 <b id="stTotal">0</b> AI</span>
+    <span class="chip">✅ <b id="stVisited">0</b> VISITED</span>
+    <span class="chip">⏳ <b id="stLeft">0</b> PENDING</span>
+    <span class="chip">💾 SAVED: <b id="stSave">--</b></span>
+  </div>
+  <input id="search" type="search" placeholder="🔍 Hanapin ang AI (hal. claude, game, free)..." autocomplete="off">
+  <div id="cats"></div>
+  <div class="ctrls">
+    <button class="btn" id="btnVr">🥽 VR MODE: OFF</button>
+    <button class="btn" id="btnVoice">🗣 VOICE: ON</button>
+    <button class="btn" id="btnSound">🔊 SFX: ON</button>
+    <button class="btn" id="btnHist">🗂 HISTORY</button>
+    <button class="btn warn" id="btnExport">⬇ EXPORT .TXT</button>
+    <button class="btn danger" id="btnReset">🧹 RESET (PASSWORD)</button>
+  </div>
+</header>
+<main id="grid"></main>
+<section id="histPanel" hidden>
+  <h2>🗂 VISIT HISTORY <span id="histCount"></span></h2>
+  <div id="histList"></div>
+  <p class="note">💾 Auto-saved sa device mo (localStorage) — kahit offline, naka-record ang eksaktong oras ng bawat visit.</p>
+</section>
+<footer>
+  <details open>
+    <summary>📖 PAANO GAMITIN (basahin mo ito, gets mo na!)</summary>
+    <ul>
+      <li>1️⃣ Click mo ang kahit anong AI card — lalabas ang 🔐 password dialog box.</li>
+      <li>2️⃣ Type: <b>codegeas</b> — tap ang 🚀 ENTER &amp; OPEN LINK (o press ENTER). Matic bubukas ang site sa bagong tab + 💥 fireworks + 🔊 SFX + 🗣 AI voice!</li>
+      <li>3️⃣ Kapag TAMA ang password: magiging ✅ VISITED na may current date &amp; time stamp, at naka-record sa 🗂 HISTORY (auto-save locally, kahit offline).</li>
+      <li>4️⃣ Kapag MALI: walang mabubura — hindi mawawala ang mga visits at history mo.</li>
+      <li>5️⃣ Gustong burahin lahat (visits + history)? 🧹 RESET (PASSWORD) — password din ang kailangan.</li>
+      <li>6️⃣ Click sa labas ng dialog box = mawawala ito (cancel).</li>
+      <li>7️⃣ 🥽 VR MODE = 3D gyro tilt + mabilis na neon tunnel; kung walang gyro sa device, gumalaw lang ng mouse/finger sa screen.</li>
+      <li>💾 Tip: i-save ito as <b>lodi-vr.html</b> tapos buksan sa Chrome — gumagana agad, walang download ng iba pa.</li>
+    </ul>
+  </details>
+  <p style="margin-top:10px">✦ LODI VR ✦ • prices ay approximate (baka nagbago na — official sites pa rin ang bida)</p>
+</footer>
+</div></div>
+<div id="modal" hidden>
+  <div class="mbox" id="mbox">
+    <button class="mx" id="mx">✕</button>
+    <div class="mico">🔐</div>
+    <h2 id="mTitle">PASSWORD MUNA, LODI!</h2>
+    <p id="mTarget"></p>
+    <div class="pwrap">
+      <input id="pw" type="password" placeholder="••••••••" autocomplete="off">
+      <button id="eye" title="Show/Hide password">👁</button>
+    </div>
+    <p id="mMsg" class="ok">Hint: pinaikling Code Geass 😉</p>
+    <button id="mGo">🚀 ENTER &amp; OPEN LINK</button>
+    <p class="mtap">Tap sa labas = cancel • ENTER key = go</p>
+  </div>
+</div>
+<script>
+var TOOLS=[
+{id:'rosebud',n:'Rosebud AI',e:'🎮',c:'g',u:'https://rosebud.ai',s:'Text-to-Game AI: gumawa ng buong laro (Roblox, Three.js, multiplayer) by chat lang. May asset generation, instant publish at game remixing.',p:'FREE (10,000 credits, may weekly refill) • Indie Dev ~$15/mo • 10x Dev ~$30/mo • Scale ~$100/mo'},
+{id:'replit',n:'Replit AI',e:'🧑‍💻',c:'g',u:'https://replit.com',s:'AI coding platform + Replit Agent: type mo lang ang prompt, gagawa at magde-deploy agad ng app o game na tumatakbo na sa browser.',p:'FREE starter plan • Core ~$25/mo (Agent credits)'},
+{id:'lovable',n:'Lovable.dev',e:'💗',c:'g',u:'https://lovable.dev',s:'Text-to-app AI builder: chat → buong fullstack web app na may auth, database at deploy. Sikat sa vibe coding.',p:'FREE limited credits per day • Pro ~$25/mo'},
+{id:'base44',n:'Base44',e:'🏗️',c:'g',u:'https://www.base44.com',s:'Text-to-app platform (sa ilalim na ng Wix): chat → kumpletong app na may database, login at analytics, walang coding.',p:'FREE tier • Starter ~$20/mo • Pro ~$50/mo (approx)'},
+{id:'jan',n:'Jan AI',e:'🖥️',c:'d',u:'https://jan.ai',s:'Offline ChatGPT alternative: desktop app na tumatakbo 100% locally sa device mo, hindi kailangan ng internet. Open source at may built-in local models.',p:'100% FREE (open source)'},
+{id:'jan35',n:'Jan v3.5',e:'⚙️',c:'d',u:'https://dev.jan.ai',s:'Ang Jan app release build na hiniling mo (latest version series sa jan.ai) — parehong offline local LLM agent app.',p:'FREE (open source)'},
+{id:'vane',n:'Vane AI',e:'🛡️',c:'d',u:'https://www.vane.moe',s:'Privacy-focused AI answering engine na self-hosted: SearxNG metasearch + local o cloud LLM, tumatakbo sa sarili mong hardware.',p:'FREE (open source, self-hosted) • may paid builds sa vane.moe'},
+{id:'opencode',n:'OpenCode',e:'⌨️',c:'d',u:'https://opencode.ai',s:'Open-source AI coding agent sa terminal (katulad ng Claude Code): may shareable agents, LSP support, at bring-your-own model.',p:'FREE (open source) • bring-your-own API key • may paid Zen models'},
+{id:'whisperx',n:'WhisperX',e:'🎙️',c:'i',u:'https://github.com/m-bain/whisperX',s:'Speech-to-text: mabilis na Whisper with word-level timestamps, speaker diarization at VAD. Para sa transcription ng audio.',p:'FREE (open source; kailangan sariling GPU/compute)'},
+{id:'invokeai',n:'Invoke AI',e:'🖼️',c:'i',u:'https://invoke.com',s:'Pro Stable Diffusion studio: unified canvas, inpainting/outpainting, workflows at multi-model image generation.',p:'FREE (open source) • Invoke Cloud paid (approx)'},
+{id:'flux2',n:'FLUX v2',e:'🌫️',c:'i',u:'https://bfl.ai',s:'Black Forest Labs FLUX.2 (Nov 2025): pro-grade text-to-image + editing, may open-weight dev variant at klein fast model.',p:'FLUX.2 [dev] free weights (non-commercial) • API [pro/max] paid per image (approx)'},
+{id:'aifluency',n:'AI Fluency',e:'📚',c:'d',u:'https://www.anthropic.com/ai-fluency',s:'Free framework/course ng Anthropic: paano gamitin ang AI nang responsible at effective — De (Describe), De (Discern), De (Deliberate), De (Diligent).',p:'100% FREE'},
+{id:'gpt5',n:'GPT 5',e:'🧠',c:'t',u:'https://chatgpt.com',s:'OpenAI flagship reasoning model (Aug 2025): coding, math, agentic tasks at may thinking modes.',p:'FREE limited • Plus $20/mo • Pro $200/mo • API ~$1.25/1M tokens in'},
+{id:'gpt61astra',n:'GPT 6.1 Astra',e:'🚀',c:'t',u:'https://openai.com',s:'OpenAI GPT-6 series flagship (Astra): frontier agentic coding, computer use at professional work — kasama ng GPT-6.1 Sol at Terra.',p:'ChatGPT Plus ~$20/mo • Pro ~$200/mo • API paid (approx)'},
+{id:'gpt3',n:'GPT 3',e:'👴',c:'t',u:'https://platform.openai.com/docs/models',s:'Ang unang viral GPT (2020): text completion na gumawa ng lahat ng AI hype. Legacy na — mas malalakas na ang successors.',p:'API legacy pricing (per token) • mostly deprecated'},
+{id:'gpt35',n:'GPT 3.5',e:'🔁',c:'t',u:'https://chatgpt.com',s:'Ang model sa libreng ChatGPT noong 2022-2023: mabilis at magaan. Legacy na ngayon pero classic.',p:'FREE (legacy sa ChatGPT) • API ~$0.50/1M tokens'},
+{id:'gpt4',n:'GPT 4',e:'🎓',c:'t',u:'https://chatgpt.com',s:'GPT-4 (2023): multimodal reasoning, top sa exams at coding noong panahon niya. Legacy pero stable pa rin sa platform.',p:'ChatGPT Plus $20/mo • API ~$30/1M in / $60/1M out'},
+{id:'gpt4t',n:'GPT 4 Turbo',e:'⚡',c:'t',u:'https://platform.openai.com/docs/models',s:'Mas mura at mas mabilis na GPT-4 variant: 128K context window, vision at JSON mode.',p:'API ~$10/1M in / $30/1M out (approx)'},
+{id:'gpt4o',n:'GPT 4o',e:'🔊',c:'t',u:'https://chatgpt.com',s:'Omni model: text + vision + audio sa iisang model. Ang o = omni. Mabilis na default sa ChatGPT.',p:'FREE limited • Plus $20/mo • API ~$2.50/1M in'},
+{id:'chatgpt55',n:'ChatGPT 5.5',e:'💬',c:'t',u:'https://chatgpt.com',s:'Ang GPT-5.5 update ng ChatGPT: mas malakas sa coding, agents at mas mahabang context — kasama ang Instant variant.',p:'FREE limited • Plus ~$20/mo • API paid (approx)'},
+{id:'claude',n:'Claude',e:'🤖',c:'t',u:'https://claude.ai',s:'Anthropic Claude: top sa writing, coding at mahahabang documents (200K+ context). May Artifacts, Projects at MCP.',p:'FREE tier • Pro $20/mo • Max $100–200/mo'},
+{id:'claudeopus',n:'Claude Opus',e:'👑',c:'t',u:'https://claude.ai',s:'Pinakamalakas na Claude (Opus 4.x): deep reasoning at mahabang agentic coding sessions.',p:'Pro $20/mo • Max $100–200/mo • API ~$15/1M in / $75/1M out'},
+{id:'claudesonnet',n:'Claude Sonnet',e:'⚖️',c:'t',u:'https://claude.ai',s:'Balanced Claude (Sonnet 4.x): halos Opus-level pero mabilis at mura — paborito sa vibe coding.',p:'FREE limited • Pro $20/mo • API ~$3/1M in / $15/1M out'},
+{id:'claudehaiku',n:'Claude Haiku',e:'💨',c:'t',u:'https://claude.ai',s:'Pinakamabilis at pinakamurang Claude (Haiku 4.5): pang-chat, autocomplete at bulk tasks.',p:'FREE limited • API ~$1/1M in / $5/1M out (approx)'},
+{id:'gemini',n:'Gemini',e:'✨',c:'t',u:'https://gemini.google.com',s:'AI assistant ng Google: multimodal (text, image, video, audio), may Deep Research, Veo video gen at NotebookLM tie-in.',p:'FREE tier • Google AI Pro $19.99/mo • Ultra $249.99/mo'},
+{id:'bard',n:'Bard (legacy)',e:'🕰️',c:'t',u:'https://gemini.google.com',s:'Ang dating Google Bard (2023) — pinalitan ng pangalan na Gemini noong Feb 2024. Ang link ay didirekta sa Gemini.',p:'FREE (legacy → Gemini)'},
+{id:'gemini31pro',n:'Gemini 3.1 Pro',e:'🌌',c:'t',u:'https://aistudio.google.com',s:'Gemini 3.1 Pro preview: refined thinking, token-efficient, at multimodal (text, image, video, PDF) — available sa AI Studio.',p:'FREE sa AI Studio (limits) • AI Pro $19.99/mo • API ~$2/1M in (approx)'},
+{id:'geminiadvanced',n:'Gemini Advanced',e:'💎',c:'t',u:'https://one.google.com',s:'Ang dating Gemini Advanced — ngayon: Google AI Pro/Ultra plans na may 1TB storage, Veo at Deep Research.',p:'Google AI Pro $19.99/mo • Ultra $249.99/mo'},
+{id:'grok',n:'Grok',e:'🛸',c:'t',u:'https://grok.com',s:'Chatbot ng xAI (kay Elon Musk): real-time X data, may humor mode, image gen at Think mode.',p:'FREE tier • X Premium ~$8/mo • SuperGrok ~$30/mo'},
+{id:'grok1',n:'Grok 1',e:'📦',c:'o',u:'https://huggingface.co/xai-org/grok-1',s:'Ang 314B MoE open weights ng Grok na inilabas ng xAI — i-download at patakbuhin sa sarili mong hardware.',p:'FREE download (open weights; kailangan malakas na GPU)'},
+{id:'grok4',n:'Grok 4',e:'🔭',c:'t',u:'https://grok.com',s:'Grok 4: frontier reasoning + Heavy multi-agent variant at real-time search.',p:'SuperGrok ~$30/mo • Heavy ~$300/mo • API ~$3/1M in (approx)'},
+{id:'deepseek',n:'DeepSeek',e:'🐉',c:'t',u:'https://chat.deepseek.com',s:'Chinese open-source frontier: V3/R1 reasoning na frontier-level pero sobrang mura. May DeepThink mode.',p:'FREE chat • API ~$0.28/1M in (sobrang mura, approx)'},
+{id:'nvidia',n:'NVIDIA AI',e:'🟩',c:'o',u:'https://build.nvidia.com',s:'NVIDIA NIM + AI Foundation: subukan ang lahat ng open models via API, may free trial credits at CUDA ecosystem.',p:'FREE trial credits • Enterprise/API paid (approx)'},
+{id:'llama',n:'Llama (Meta)',e:'🦙',c:'o',u:'https://www.llama.com',s:'Open-weight LLM family ni Meta (Llama 1–4 + bagong Muse line): i-download, fine-tune at patakbuhin locally.',p:'100% FREE (open weights)'},
+{id:'llama2',n:'Llama 2',e:'📜',c:'o',u:'https://www.llama.com/llama2',s:'Ang 2023 open model na nagsimula ng open-source AI wave (7B/13B/70B). Legacy pero classic.',p:'FREE (open weights, commercial license)'},
+{id:'qwen',n:'Qwen',e:'🎊',c:'t',u:'https://chat.qwen.ai',s:'Chat AI ng Alibaba: malakas sa coding, math at multilingual; open-source Qwen3 family + image/video gen.',p:'FREE tier • API from ~$0.40/1M (approx)'},
+{id:'llama4',n:'Llama 4',e:'🏕️',c:'o',u:'https://www.llama.com',s:'Llama 4 Scout at Maverick (2025): 10M context window, MoE architecture at natively multimodal.',p:'FREE (open weights) • hosted via Meta AI free'},
+{id:'musespark',n:'Muse Spark',e:'🎵',c:'t',u:'https://dev.meta.ai/models/muse-spark',s:'Flagship model ng Meta Superintelligence Labs (2026): agentic workflows, competitive coding at natural voice sa Meta AI app.',p:'FREE sa Meta AI app • API paid tiers (Contributor = low-priced, approx)'},
+{id:'mistral',n:'Mistral AI',e:'🇪🇺',c:'t',u:'https://mistral.ai',s:'European AI champion: frontier models na may EU privacy focus, may Le Chat, API at Codestral.',p:'FREE tier • Pro ~$14.99/mo • API paid (approx)'},
+{id:'lechat',n:'Le Chat',e:'🥖',c:'t',u:'https://chat.mistral.ai',s:'Chat app ni Mistral: fast Flash Answers, web search, canvas, image gen at agents.',p:'FREE tier • Pro $14.99/mo (approx)'},
+{id:'vibe',n:'Vibe (Vibes AI)',e:'🎬',c:'i',u:'https://vibes.ai',s:'Vibes AI video app: gumawa at mag-edit ng images at videos from text, may music, lip sync at restyle.',p:'FREE'},
+{id:'perplexity',n:'Perplexity',e:'🔎',c:'s',u:'https://www.perplexity.ai',s:'AI answer engine: real-time web search na may citations, Deep Research at Labs (gumagawa ng reports/apps).',p:'FREE tier • Pro $20/mo • Max $200/mo'},
+{id:'perplexitypro',n:'Perplexity Pro',e:'⭐',c:'s',u:'https://www.perplexity.ai',s:'Ang $20/mo plan: unlimited Pro searches, top models (GPT, Claude, Gemini), Labs access at $5/mo API credits.',p:'$20/mo ($17/mo kung annual billing)'},
+{id:'comet',n:'Perplexity Comet',e:'🧭',c:'s',u:'https://www.perplexity.ai/comet',s:'AI browser ni Perplexity: nag-a-automate ng tasks, research at email — parang may assistant na nagbe-browse para sa iyo.',p:'FREE browser download • full power: Pro $20/mo / Max $200/mo'}
+];
+/* ================== LODI VR ENGINE — PERMANENT CODE ================== */
+var PASS='codegeas';
+var KEYS={v:'lodivr_visits_v1',h:'lodivr_history_v1',s:'lodivr_settings_v1'};
+var visits={},hist=[],settings={voice:true,sfx:true,vr:false};
+function $id(i){return document.getElementById(i)}
+function store(){try{localStorage.setItem('__t','1');localStorage.removeItem('__t');return localStorage}catch(e){var m={};return{getItem:function(k){return Object.prototype.hasOwnProperty.call(m,k)?m[k]:null},setItem:function(k,v){m[k]=String(v)},removeItem:function(k){delete m[k]}}}}
+var st=store();
+function loadState(){try{visits=JSON.parse(st.getItem(KEYS.v))||{}}catch(e){visits={}}
+try{hist=JSON.parse(st.getItem(KEYS.h))||[]}catch(e){hist=[]}
+try{var s=JSON.parse(st.getItem(KEYS.s));if(s)settings=s}catch(e){}}
+function save(){try{st.setItem(KEYS.v,JSON.stringify(visits));st.setItem(KEYS.h,JSON.stringify(hist.slice(0,600)));st.setItem(KEYS.s,JSON.stringify(settings));var el=$id('stSave');if(el)el.textContent=new Date().toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true})}catch(e){}}
+function fmt(ts){var d=new Date(ts);try{return d.toLocaleString('en-PH',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true})}catch(e){return d.toString()}}
+var CATS={g:'🎮 GAME & APP BUILDERS',t:'💬 CHAT AI',o:'🦙 OPEN MODELS',i:'🎨 IMAGE • AUDIO • VIDEO',s:'🔎 SEARCH & BROWSER',d:'🛠 DEV • TOOLS • LEARNING'};
+var filter='all',query='';
+function buildCats(){var box=$id('cats');box.innerHTML='';var mk=function(k,label){var b=document.createElement('button');b.className='cat'+(filter===k?' on':'');b.textContent=label;b.onclick=function(){filter=k;sfxBlip();buildCats();render()};box.appendChild(b)};mk('all','🌟 LAHAT');Object.keys(CATS).forEach(function(k){mk(k,CATS[k])})}
+function toolById(id){for(var i=0;i<TOOLS.length;i++)if(TOOLS[i].id===id)return TOOLS[i];return null}
+function render(){var grid=$id('grid');grid.innerHTML='';var q=query.toLowerCase(),n=0;
+TOOLS.forEach(function(t){if(filter!=='all'&&t.c!==filter)return;if(q&&((t.n+' '+t.s+' '+t.p).toLowerCase().indexOf(q)<0))return;n++;
+var v=visits[t.id]||null,el=document.createElement('div');
+el.className='card'+(v?' v':'');el.dataset.id=t.id;
+var badge=v?'✅ VISITED — visit #'+v.count+'<time>'+fmt(v.last)+'</time>':'⬜ NOT VISITED YET';
+el.innerHTML='<div class="chead"><span class="ico">'+t.e+'</span><div><div class="cname">'+t.n+'</div><div class="ccat">'+CATS[t.c]+'</div></div></div><div class="cskills"><b>🧠 Skills:</b> '+t.s+'</div><div class="cprice"><b>💰 Price:</b> '+t.p+'</div><div class="badge '+(v?'b-v':'b-n')+'">'+badge+'</div><button class="open">🚀 OPEN LINK (PASSWORD MUNA)</button><div class="curl">🔗 '+t.u+'</div>';
+grid.appendChild(el)});
+if(!n)grid.innerHTML='<p class="empty" style="grid-column:1/-1">Walang nahanap na AI — subukan mo ibang search! 🔍</p>';
+$id('stTotal').textContent=TOOLS.length;$id('stVisited').textContent=Object.keys(visits).length;$id('stLeft').textContent=TOOLS.length-Object.keys(visits).length;renderHist()}
+function renderHist(){var list=$id('histList');$id('histCount').textContent='('+hist.length+')';
+if(!hist.length){list.innerHTML='<p class="empty">Wala pang visit — click mo ang isang AI card at ipasok ang password! 🚀</p>';return}
+list.innerHTML=hist.map(function(h){return '<div class="hitem"><span>'+h.e+' <b>'+h.n+'</b> — visit #'+h.c+'</span><time>'+fmt(h.t)+'</time></div>'}).join('')}
+/* ---------- PASSWORD GATE ---------- */
+var pending=null,resetMode=false;
+function openModal(t){pending=t;resetMode=false;$id('mTitle').textContent='PASSWORD MUNA, LODI!';$id('mTarget').innerHTML='Para buksan: <b>'+t.e+' '+t.n+'</b><br><span class="murl">'+t.u+'</span>';$id('mGo').textContent='🚀 ENTER & OPEN LINK';pwStart(true)}
+function openReset(){pending=null;resetMode=true;$id('mTitle').textContent='🧹 RESET — PASSWORD MUNA!';$id('mTarget').innerHTML='Buburahin ang <b>LAHAT ng visits</b> at <b>buong history</b>.<br><span class="murl">Hindi na ito maibabalik — sigurado ka na ba?</span>';$id('mGo').textContent='🧹 CONFIRM RESET';pwStart(false)}
+function pwStart(isLink){$id('pw').value='';$id('mMsg').textContent='Hint: pinaikling Code Geass 😉';$id('mMsg').className='ok';$id('modal').hidden=false;setTimeout(function(){try{$id('pw').focus()}catch(e){}},120);sfxWhoosh();if(settings.voice)speak(isLink?('Password muna para buksan ang '+pending.n):'Password muna bago i-reset ang lahat')}
+function closeModal(){$id('modal').hidden=true;pending=null;resetMode=false}
+function submitPw(){var v=$id('pw').value.trim().toLowerCase();if(v===PASS){if(resetMode)doReset();else if(pending)doVisit(pending)}else failPw()}
+function failPw(){sfxBuzz();var b=$id('mbox');b.classList.remove('shake');void b.offsetWidth;b.classList.add('shake');var m=$id('mMsg');m.textContent='❌ MALI! Pero walang binura — safe pa rin ang visits at history mo.';m.className='bad';if(settings.voice)speak('Wrong password! Try again, lodi!')}
+function doVisit(t){var v=visits[t.id]||{count:0};v.count++;v.last=Date.now();visits[t.id]=v;
+hist.unshift({id:t.id,n:t.n,e:t.e,c:v.count,t:Date.now()});
+save();render();closeModal();
+setTimeout(function(){try{window.open(t.u,'_blank','noopener')}catch(e){}},60);
+fwShow();sfxChime();if(settings.voice)speak('Access granted! Welcome to '+t.n+'! Enjoy, lodi!')}
+function doReset(){visits={};hist=[];save();render();closeModal();fwShow();sfxChime();if(settings.voice)speak('All visits and history cleared! Fresh na ulit, lodi!')}
+/* ---------- SFX (WebAudio — walang sound files, 100% offline) ---------- */
+var AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){}}if(AC&&AC.state==='suspended')try{AC.resume()}catch(e){}return AC}
+function tone(f,dur,type,vol,delay,slide){var c=ac();if(!c||!settings.sfx)return;
+try{var t0=c.currentTime+(delay||0),o=c.createOscillator(),g=c.createGain();
+o.type=type||'sine';o.frequency.setValueAtTime(f,t0);
+if(slide)o.frequency.exponentialRampToValueAtTime(Math.max(30,slide),t0+dur);
+g.gain.setValueAtTime(vol||.15,t0);g.gain.exponentialRampToValueAtTime(.0001,t0+dur);
+o.connect(g);g.connect(c.destination);o.start(t0);o.stop(t0+dur+.05)}catch(e){}}
+function sfxBlip(){tone(760,.09,'square',.12,0,1400)}
+function sfxWhoosh(){tone(420,.28,'sawtooth',.07,0,110)}
+function sfxBuzz(){tone(120,.32,'sawtooth',.22);tone(113,.3,'square',.1,.04)}
+function sfxChime(){tone(523,.16,'sine',.16);tone(659,.16,'sine',.16,.11);tone(784,.2,'sine',.16,.22);tone(1046,.34,'sine',.13,.33)}
+function sfxPop(){tone(320+Math.random()*520,.07,'triangle',.09,0,70)}
+/* ---------- AI VOICE (speechSynthesis) ---------- */
+var myVoice=null;
+function pickVoice(){try{var vs=window.speechSynthesis.getVoices();
+myVoice=vs.filter(function(v){return /fil|tl[-_]/i.test(v.lang)})[0]||vs.filter(function(v){return /en[-_]PH/i.test(v.lang)})[0]||vs.filter(function(v){return /^en/i.test(v.lang)})[0]||vs[0]||null}catch(e){}}
+function speak(s){if(!settings.voice||!window.speechSynthesis)return;
+try{window.speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(s);u.rate=1.03;u.pitch=1.12;if(myVoice)u.voice=myVoice;window.speechSynthesis.speak(u)}catch(e){}}
+if(window.speechSynthesis){pickVoice();window.speechSynthesis.onvoiceschanged=pickVoice}
+/* ---------- FIREWORKS + FLASH ---------- */
+var fxc=$id('fx'),fctx=fxc.getContext('2d'),parts=[],fwTimer=null;
+function fxSize(){var d=Math.min(2,window.devicePixelRatio||1);fxc.width=innerWidth*d;fxc.height=innerHeight*d;fctx.setTransform(d,0,0,d,0,0)}
+function burst(x,y){var hue=Math.random()*360;for(var i=0;i<34;i++){var a=Math.PI*2*i/34+Math.random()*.3,s=2+Math.random()*4.6;
+parts.push({x:x,y:y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,l:1,h:hue+Math.random()*40,r:1.6+Math.random()*1.6})}sfxPop()}
+function fwShow(){$id('flash').style.opacity=.45;setTimeout(function(){$id('flash').style.opacity=0},130);
+burst(innerWidth/2,innerHeight*.3);var n=0;clearInterval(fwTimer);
+fwTimer=setInterval(function(){burst(innerWidth*(.2+Math.random()*.6),innerHeight*(.15+Math.random()*.45));if(++n>=5)clearInterval(fwTimer)},190)}
+function fxLoop(){fctx.clearRect(0,0,fxc.width,fxc.height);fctx.globalCompositeOperation='lighter';
+for(var i=parts.length-1;i>=0;i--){var p=parts[i];p.x+=p.vx;p.y+=p.vy;p.vy+=.055;p.vx*=.985;p.vy*=.985;p.l-=.017;
+if(p.l<=0){parts.splice(i,1);continue}
+fctx.fillStyle='hsla('+p.h+',100%,62%,'+p.l+')';fctx.beginPath();fctx.arc(p.x,p.y,p.r,0,6.284);fctx.fill()}
+fctx.globalCompositeOperation='source-over';requestAnimationFrame(fxLoop)}
+/* ---------- NEON OCEAN (green ⇄ rainbow auto-palit) ---------- */
+var oc=$id('ocean'),octx=oc.getContext('2d'),vrMul=1;
+function ocSize(){var d=Math.min(1.6,window.devicePixelRatio||1);oc.width=innerWidth*d;oc.height=innerHeight*d;octx.setTransform(d,0,0,d,0,0)}
+function ocLoop(ts){var t=ts/1000,w=innerWidth,h=innerHeight,ph=t%18;
+var hue=(ph<11)?(158+Math.sin(t*.9)*16):((t*46)%360);
+try{document.documentElement.style.setProperty('--neon','hsl('+(hue|0)+' 100% 62%)')}catch(e){}
+var g=octx.createLinearGradient(0,0,0,h);
+g.addColorStop(0,'#020a12');g.addColorStop(.5,'hsla('+(hue|0)+',85%,'+(ph<11?9:12)+'%,1)');
+g.addColorStop(.53,'hsla('+(hue|0)+',100%,55%,.85)');g.addColorStop(.535,'hsla('+(hue|0)+',100%,45%,.5)');
+g.addColorStop(1,'hsla('+(((hue+60)%360)|0)+',90%,7%,.95)');
+octx.fillStyle=g;octx.fillRect(0,0,w,h);
+var hz=h*.54,sun=Math.min(w,h)*.12;
+octx.beginPath();octx.arc(w/2,hz-sun*.25,sun,Math.PI,0);octx.closePath();
+octx.fillStyle='hsla('+(hue|0)+',100%,62%,.4)';octx.fill();
+octx.lineWidth=1;var sp=(14*vrMul)/12;
+for(var i=0;i<12;i++){var pr=((t*sp)+i/12)%1,y=hz+Math.pow(pr,2.5)*(h-hz);
+octx.strokeStyle='hsla('+(hue|0)+',100%,60%,'+(.45*(1-pr*.55))+')';
+octx.beginPath();octx.moveTo(0,y);octx.lineTo(w,y);octx.stroke()}
+octx.strokeStyle='hsla('+(hue|0)+',100%,60%,.28)';
+for(var j=-11;j<=11;j++){octx.beginPath();octx.moveTo(w/2+j*w*.045,hz);octx.lineTo(w/2+j*w*.21,h);octx.stroke()}
+for(var k=0;k<3;k++){octx.beginPath();var amp=5+2*k,yb=h*.62+k*h*.1;
+octx.strokeStyle='hsla('+(((hue+40*k)%360)|0)+',100%,60%,.25)';
+for(var x=0;x<=w;x+=14){var yy=yb+Math.sin(x*.02+t*1.4+k*2)*amp;if(x)octx.lineTo(x,yy);else octx.moveTo(x,yy)}octx.stroke()}
+requestAnimationFrame(ocLoop)}
+/* ---------- VR TILT MODE ---------- */
+var tX=0,tY=0,cX=0,cY=0;
+function applyTilt(){var sc=$id('sceneWrap');
+if(settings.vr){cX+=(tX-cX)*.07;cY+=(tY-cY)*.07;
+sc.style.transform='perspective(950px) rotateX('+cX.toFixed(2)+'deg) rotateY('+cY.toFixed(2)+'deg) scale(1.01)'}
+else if(sc.style.transform){sc.style.transform='';cX=cY=0}
+requestAnimationFrame(applyTilt)}
+function onOri(e){if(e.gamma==null)return;tY=Math.max(-20,Math.min(20,e.gamma));tX=Math.max(-14,Math.min(14,(e.beta||0)-40))}
+function onMove(e){if(!settings.vr)return;tY=(e.clientX/innerWidth-.5)*26;tX=-(e.clientY/innerHeight-.5)*18}
+function toggleVr(){settings.vr=!settings.vr;save();
+$id('btnVr').textContent=settings.vr?'🥽 VR MODE: ON':'🥽 VR MODE: OFF';
+document.body.classList.toggle('vr',settings.vr);vrMul=settings.vr?2.2:1;sfxChime();
+if(settings.vr){try{if(window.DeviceOrientationEvent&&typeof DeviceOrientationEvent.requestPermission==='function')DeviceOrientationEvent.requestPermission().catch(function(){})}catch(e){}
+if(settings.voice)speak('V R mode activated! Galawin mo ang phone mo, lodi!')}else if(settings.voice)speak('V R mode off')}
+/* ---------- EVENTS + INIT ---------- */
+function bindEvents(){
+document.addEventListener('pointerdown',function(){ac()});
+$id('grid').addEventListener('click',function(e){var card=e.target.closest('.card');if(!card)return;
+sfxBlip();burst(e.clientX||innerWidth/2,e.clientY||innerHeight/2);
+var t=toolById(card.dataset.id);if(t)openModal(t)});
+$id('search').addEventListener('input',function(e){query=e.target.value;render()});
+$id('mGo').addEventListener('click',submitPw);
+$id('pw').addEventListener('keydown',function(e){if(e.key==='Enter')submitPw()});
+$id('mx').addEventListener('click',closeModal);
+$id('modal').addEventListener('click',function(e){if(e.target.id==='modal')closeModal()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&document.getElementById('modal')&&!$id('modal').hidden)closeModal()});
+$id('eye').addEventListener('click',function(){var p=$id('pw');p.type=(p.type==='password')?'text':'password';sfxBlip()});
+$id('btnVr').addEventListener('click',toggleVr);
+$id('btnVoice').addEventListener('click',function(){settings.voice=!settings.voice;save();
+$id('btnVoice').textContent=settings.voice?'🗣 VOICE: ON':'🗣 VOICE: OFF';
+if(!settings.voice&&window.speechSynthesis)window.speechSynthesis.cancel();else speak('Voice on!');sfxBlip()});
+$id('btnSound').addEventListener('click',function(){settings.sfx=!settings.sfx;save();
+$id('btnSound').textContent=settings.sfx?'🔊 SFX: ON':'🔊 SFX: OFF';sfxBlip()});
+$id('btnHist').addEventListener('click',function(){var p=$id('histPanel');p.hidden=!p.hidden;sfxBlip();if(!p.hidden)renderHist()});
+$id('btnExport').addEventListener('click',function(){var txt='LODI VR — VISIT HISTORY\nGenerated: '+fmt(Date.now())+'\n\n'+(hist.length?hist.map(function(h){return fmt(h.t)+' — '+h.e+' '+h.n+' (visit #'+h.c+')'}).join('\n'):'(walang visits pa)');
+var a=document.createElement('a');a.href='data:text/plain;charset=utf-8,'+encodeURIComponent(txt);a.download='lodi-vr-history.txt';document.body.appendChild(a);a.click();a.remove();sfxChime()});
+$id('btnReset').addEventListener('click',function(){sfxBlip();openReset()});
+window.addEventListener('deviceorientation',onOri);
+window.addEventListener('mousemove',onMove);
+window.addEventListener('resize',function(){fxSize();ocSize()})}
+function init(){loadState();buildCats();render();fxSize();ocSize();
+requestAnimationFrame(ocLoop);requestAnimationFrame(applyTilt);requestAnimationFrame(fxLoop);bindEvents();
+$id('btnVr').textContent=settings.vr?'🥽 VR MODE: ON':'🥽 VR MODE: OFF';
+$id('btnVoice').textContent=settings.voice?'🗣 VOICE: ON':'🗣 VOICE: OFF';
+$id('btnSound').textContent=settings.sfx?'🔊 SFX: ON':'🔊 SFX: OFF';
+document.body.classList.toggle('vr',!!settings.vr);vrMul=settings.vr?2.2:1;
+setInterval(function(){var d=new Date();
+$id('clock').textContent=d.toLocaleTimeString('en-PH',{hour:'numeric',minute:'2-digit',second:'2-digit',hour12:true})+' • '+d.toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric',year:'numeric'})},1000)}
+init();
+</script>
+</body>
+</html>
